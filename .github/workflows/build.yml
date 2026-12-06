@@ -50,3 +50,85 @@ jobs:
           name: SwingCam-build${{ github.run_number }}
           path: SwingCam-build${{ github.run_number }}.ipa
           retention-days: 30
+
+  # Runs the app in the iPhone Simulator (no camera there) and takes screenshots.
+  # They are uploaded as an artifact and also pushed to the "screenshots" branch,
+  # so they can be fetched without signing in.
+  screenshots:
+    runs-on: macos-15
+    timeout-minutes: 30
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build for Simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project SwingCam.xcodeproj \
+            -target SwingCam \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            SYMROOT="$PWD/build" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="-" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Boot a Simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | jq -r '
+            .devices | to_entries
+            | map(select(.key | test("iOS")))
+            | sort_by(.key) | map(.value[])
+            | map(select(.name | test("^iPhone"))) | last | .udid')
+          echo "Using simulator $UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryLevel 100 --batteryState charged || true
+
+      - name: Run app and take screenshots
+        run: |
+          mkdir -p shots
+          APP=build/Debug-iphonesimulator/SwingCam.app
+          xcrun simctl install "$UDID" "$APP"
+
+          xcrun simctl launch "$UDID" com.swingcam.app
+          sleep 6
+          xcrun simctl io "$UDID" screenshot shots/01-home.png
+          xcrun simctl terminate "$UDID" com.swingcam.app
+
+          xcrun simctl launch "$UDID" com.swingcam.app -showLog
+          sleep 6
+          xcrun simctl io "$UDID" screenshot shots/02-debug-log.png
+
+          echo "Build ${{ github.run_number }} — commit ${{ github.sha }}" > shots/build.txt
+          ls -la shots
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: Screenshots-build${{ github.run_number }}
+          path: shots
+          retention-days: 30
+
+      - name: Publish screenshots branch
+        run: |
+          cd shots
+          git init -q -b screenshots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -q -m "Screenshots for build ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" screenshots

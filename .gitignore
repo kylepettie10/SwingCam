@@ -5,3 +5,5 @@ build/
 Payload/
 *.ipa
 .DS_Store
+# Simulator screenshots fetched from the "screenshots" branch
+screenshots/

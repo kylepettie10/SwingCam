@@ -2,11 +2,16 @@ import SwiftUI
 
 /// Milestone 0: proves the Windows → GitHub → Sideloadly pipeline works,
 /// and reports what frame rates this iPhone's camera supports.
+enum Screen: Hashable {
+    case log
+}
+
 struct ContentView: View {
     @State private var cameraReport: [String] = []
+    @State private var path: [Screen] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 Section("Status") {
                     Label("Build pipeline works!", systemImage: "checkmark.circle.fill")
@@ -23,15 +28,23 @@ struct ContentView: View {
                 }
 
                 Section {
-                    NavigationLink("Debug Log") {
-                        LogView()
-                    }
+                    NavigationLink("Debug Log", value: Screen.log)
                 }
             }
             .navigationTitle("SwingCam")
+            .navigationDestination(for: Screen.self) { screen in
+                switch screen {
+                case .log: LogView()
+                }
+            }
         }
         .onAppear {
             guard cameraReport.isEmpty else { return }
+            // The cloud screenshot step launches the app with "-showLog"
+            // to capture the Debug Log screen.
+            if ProcessInfo.processInfo.arguments.contains("-showLog") {
+                path = [.log]
+            }
             log("Device \(DeviceInfo.modelIdentifier), iOS \(DeviceInfo.iOSVersion)")
             cameraReport = DeviceInfo.backCameraFrameRateReport()
             cameraReport.forEach { log("Camera: \($0)") }
