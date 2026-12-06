@@ -1,0 +1,35 @@
+# XcodeGen project definition. The cloud Mac turns this into SwingCam.xcodeproj,
+# so we never have to hand-edit an Xcode project file on Windows.
+name: SwingCam
+options:
+  bundleIdPrefix: com.swingcam
+  deploymentTarget:
+    iOS: "16.0"
+
+targets:
+  SwingCam:
+    type: application
+    platform: iOS
+    sources:
+      - SwingCam
+    info:
+      path: SwingCam/Info.plist
+      properties:
+        CFBundleDisplayName: SwingCam
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSCameraUsageDescription: SwingCam uses the camera to record your golf swing.
+        NSMicrophoneUsageDescription: SwingCam listens for the sound of club hitting ball to know when to save a swing.
+        NSPhotoLibraryAddUsageDescription: SwingCam saves your swing videos to your photo library.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.swingcam.app
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: NO

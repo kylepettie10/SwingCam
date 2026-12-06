@@ -1,0 +1,7 @@
+# Generated on the cloud Mac by XcodeGen / xcodebuild
+*.xcodeproj/
+SwingCam/Info.plist
+build/
+Payload/
+*.ipa
+.DS_Store
