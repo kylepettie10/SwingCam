@@ -109,9 +109,9 @@ jobs:
           xcrun simctl io "$UDID" screenshot shots/01-home.png
           xcrun simctl terminate "$UDID" com.swingcam.app
 
-          xcrun simctl launch "$UDID" com.swingcam.app -showLog
+          xcrun simctl launch "$UDID" com.swingcam.app -showSettings
           sleep 6
-          xcrun simctl io "$UDID" screenshot shots/02-debug-log.png
+          xcrun simctl io "$UDID" screenshot shots/02-settings.png
 
           echo "Build ${{ github.run_number }} — commit ${{ github.sha }}" > shots/build.txt
           ls -la shots
